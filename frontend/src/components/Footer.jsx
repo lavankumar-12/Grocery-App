@@ -36,6 +36,11 @@ export default function Footer() {
                   </Link>
                 </li>
                 <li>
+                  <Link to="/dashboard" className="transition hover:text-emerald-700">
+                    Order History
+                  </Link>
+                </li>
+                <li>
                   <Link to="/login" className="transition hover:text-emerald-700">
                     Customer Sign In
                   </Link>

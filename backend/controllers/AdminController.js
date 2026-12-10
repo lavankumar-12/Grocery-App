@@ -54,7 +54,7 @@ const adminLogin = async (req,res)=>{
         return res.status(200).json({
             msg:"login successfull",
             token:token,
-            admin:{ name: adminuser.name, email: adminuser.email }
+            admin:{ id: adminuser._id, name: adminuser.name, email: adminuser.email }
         })
     }
     catch(err){

@@ -11,6 +11,7 @@ const productRoutes = require('./routes/ProductRoutes')
 const adminRoutes = require('./routes/AdminRoutes')
 const emailRoutes = require('./routes/emailRoutes')
 const cartRoutes = require('./routes/cartRoutes')
+const orderRoutes = require('./routes/orderRoutes')
 
 const app = express()
 
@@ -49,6 +50,7 @@ app.get('/health', (req, res) => {
   })
 })
 
+app.use('/api/orders', orderRoutes)
 app.use('/api', productRoutes)
 app.use('/uploads', express.static(uploadsDir))
 app.use('/admin', adminRoutes)

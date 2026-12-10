@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { addToCart, getCart, removeCartItem } from '../api/cart'
+import { placeOrder } from '../api/orders'
 import { CartContext, useAuth, useToast } from './hooks'
 
 export function CartProvider({ children }) {
@@ -8,6 +9,7 @@ export function CartProvider({ children }) {
 
   const [cartState, setCartState] = useState({ token: null, items: [] })
   const [loading, setLoading] = useState(false)
+  const [placingOrder, setPlacingOrder] = useState(false)
   const [updatingIds, setUpdatingIds] = useState({})
   const [isDrawerOpen, setIsDrawerOpen] = useState(false)
 
@@ -146,6 +148,30 @@ export function CartProvider({ children }) {
     [userToken, removeItem, refreshCart, setProductUpdating, showToast]
   )
 
+  const checkoutOrder = useCallback(
+    async ({ deliveryAddress = '' } = {}) => {
+      if (!userToken) return { requiresAuth: true }
+      setPlacingOrder(true)
+      try {
+        const res = await placeOrder({ deliveryAddress }, userToken)
+        setCartState({ token: userToken, items: [] })
+        showToast('Order placed! Your basket has been cleared.', 'success')
+        return { ok: true, order: res.order }
+      } catch (err) {
+        if (err.status === 403 || err.status === 401) {
+          logoutUser()
+          showToast('Session expired. Please sign in again.', 'info')
+          return { requiresAuth: true }
+        }
+        showToast(err.message || 'Could not place order', 'error')
+        return { ok: false, error: err }
+      } finally {
+        setPlacingOrder(false)
+      }
+    },
+    [userToken, logoutUser, showToast]
+  )
+
   const getProductQuantity = useCallback(
     (productId) => {
       const found = items.find((entry) => {
@@ -177,6 +203,7 @@ export function CartProvider({ children }) {
       itemCount,
       subtotal,
       loading,
+      placingOrder,
       updatingIds,
       isDrawerOpen,
       openDrawer: () => setIsDrawerOpen(true),
@@ -185,6 +212,7 @@ export function CartProvider({ children }) {
       addItem,
       removeItem,
       decrementItem,
+      checkoutOrder,
       getProductQuantity,
     }),
     [
@@ -192,12 +220,14 @@ export function CartProvider({ children }) {
       itemCount,
       subtotal,
       loading,
+      placingOrder,
       updatingIds,
       isDrawerOpen,
       refreshCart,
       addItem,
       removeItem,
       decrementItem,
+      checkoutOrder,
       getProductQuantity,
     ]
   )

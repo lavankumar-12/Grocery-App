@@ -10,6 +10,8 @@ import {
   Leaf,
   RefreshCw,
   UserPlus,
+  ShieldCheck,
+  LogOut,
 } from 'lucide-react'
 import { sendOtp, verifyOtp } from '../api/auth'
 import { useAuth, useToast } from '../context/hooks'
@@ -17,7 +19,13 @@ import { useAuth, useToast } from '../context/hooks'
 const OTP_LENGTH = 6
 
 export default function LoginPage({ initialMode = 'login' }) {
-  const { isUserAuthenticated, loginUser } = useAuth()
+  const {
+    isUserAuthenticated,
+    isAdminAuthenticated,
+    adminProfile,
+    loginUser,
+    logoutAdmin,
+  } = useAuth()
   const { showToast } = useToast()
   const navigate = useNavigate()
   const location = useLocation()
@@ -176,6 +184,48 @@ export default function LoginPage({ initialMode = 'login' }) {
     const m = Math.floor(sec / 60)
     const s = sec % 60
     return `${m}:${String(s).padStart(2, '0')}`
+  }
+
+  if (isAdminAuthenticated) {
+    return (
+      <div className="mx-auto flex max-w-7xl flex-1 items-center justify-center px-4 py-16 sm:px-6 lg:px-8">
+        <div className="w-full max-w-md rounded-3xl border border-stone-200 bg-white p-8 text-center shadow-sm">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+            <ShieldCheck className="h-7 w-7" />
+          </div>
+          <h1 className="mt-4 text-xl font-extrabold text-stone-900">
+            Signed in as Admin
+          </h1>
+          <p className="mt-2 text-sm text-stone-500">
+            You are currently logged in as{' '}
+            <span className="font-semibold text-stone-800">
+              {adminProfile?.email || 'Store Admin'}
+            </span>
+            . Only one account (Customer or Admin) can be logged in at a time.
+          </p>
+          <div className="mt-6 flex flex-col gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                logoutAdmin()
+                showToast('Admin signed out. You can now sign in as a customer.', 'info')
+              }}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-800"
+            >
+              <LogOut className="h-4 w-4" />
+              <span>Sign Out Admin &amp; Switch to Customer</span>
+            </button>
+            <Link
+              to="/admin/dashboard"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-stone-200 bg-white px-5 py-2.5 text-sm font-bold text-stone-700 hover:bg-stone-50"
+            >
+              <span>Go to Admin Dashboard</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </div>
+      </div>
+    )
   }
 
   return (

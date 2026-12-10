@@ -12,29 +12,46 @@ import {
   Truck,
   CheckCircle2,
   Lock,
+  MapPin,
+  ClipboardList,
 } from 'lucide-react'
 import { getImageUrl } from '../api/client'
 import { formatCategoryLabel, formatPrice } from '../constants/catalog'
-import { useAuth, useCart, useToast } from '../context/hooks'
+import { useAuth, useCart } from '../context/hooks'
 
 const FREE_DELIVERY_THRESHOLD = 499
 const DELIVERY_FEE = 40
 
 export default function CartPage() {
   const { isUserAuthenticated, userProfile } = useAuth()
-  const { items, itemCount, subtotal, loading, updatingIds, addItem, decrementItem, removeItem } =
-    useCart()
-  const { showToast } = useToast()
-  const [orderPlaced, setOrderPlaced] = useState(false)
+  const {
+    items,
+    itemCount,
+    subtotal,
+    loading,
+    placingOrder,
+    updatingIds,
+    addItem,
+    decrementItem,
+    removeItem,
+    checkoutOrder,
+  } = useCart()
+
+  const [deliveryAddress, setDeliveryAddress] = useState('')
+  const [placedOrder, setPlacedOrder] = useState(null)
 
   const deliveryFee = subtotal === 0 || subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_FEE
   const total = subtotal + deliveryFee
   const remainingForFree = Math.max(0, FREE_DELIVERY_THRESHOLD - subtotal)
   const progress = Math.min(100, Math.round((subtotal / FREE_DELIVERY_THRESHOLD) * 100))
 
-  const handleCheckout = () => {
-    setOrderPlaced(true)
-    showToast('Order summary confirmed!', 'success')
+  const handleCheckout = async (e) => {
+    e?.preventDefault()
+    const res = await checkoutOrder({ deliveryAddress })
+    if (res?.ok && res.order) {
+      setPlacedOrder(res.order)
+      setDeliveryAddress('')
+    }
   }
 
   if (!isUserAuthenticated) {
@@ -78,6 +95,73 @@ export default function CartPage() {
     )
   }
 
+  // Show confirmation screen right after placing order (even though basket is now empty)
+  if (placedOrder && items.length === 0) {
+    return (
+      <div className="mx-auto flex max-w-7xl flex-1 items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
+        <div className="w-full max-w-lg rounded-3xl border border-emerald-200 bg-white p-8 text-center shadow-sm">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+            <CheckCircle2 className="h-9 w-9" />
+          </div>
+          <span className="mt-4 inline-block rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">
+            Order #{placedOrder._id.slice(-6).toUpperCase()}
+          </span>
+          <h1 className="mt-3 text-2xl font-extrabold text-stone-900">
+            Order Placed Successfully!
+          </h1>
+          <p className="mt-2 text-sm text-stone-500">
+            Thank you for shopping with FreshBasket. Your basket has been cleared and your order is
+            now being prepared.
+          </p>
+
+          <div className="mt-6 rounded-2xl border border-stone-200 bg-stone-50/70 p-4 text-left">
+            <div className="flex items-center justify-between text-xs font-bold text-stone-500 uppercase">
+              <span>{placedOrder.items?.length || 0} item(s)</span>
+              <span>Total Paid: {formatPrice(placedOrder.totalAmount)}</span>
+            </div>
+            <ul className="mt-3 space-y-2 border-t border-stone-200/80 pt-3 text-sm">
+              {placedOrder.items?.map((item, idx) => (
+                <li key={idx} className="flex items-center justify-between text-stone-700">
+                  <span className="truncate pr-2">
+                    {item.quantity} × {item.name}{' '}
+                    {item.unit && <span className="text-xs text-stone-400">({item.unit})</span>}
+                  </span>
+                  <span className="font-semibold text-stone-900">
+                    {formatPrice(item.price * item.quantity)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {placedOrder.deliveryAddress && (
+              <p className="mt-3 border-t border-stone-200/80 pt-2.5 text-xs text-stone-500">
+                <span className="font-semibold text-stone-700">Deliver to:</span>{' '}
+                {placedOrder.deliveryAddress}
+              </p>
+            )}
+          </div>
+
+          <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
+            <Link
+              to="/dashboard"
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-800"
+            >
+              <ClipboardList className="h-4 w-4" />
+              <span>View Order History</span>
+            </Link>
+            <Link
+              to="/"
+              onClick={() => setPlacedOrder(null)}
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-stone-200 bg-white px-5 py-3 text-sm font-bold text-stone-700 hover:bg-stone-50"
+            >
+              <span>Continue Shopping</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -96,6 +180,14 @@ export default function CartPage() {
             {itemCount} {itemCount === 1 ? 'item' : 'items'} for {userProfile?.email}
           </p>
         </div>
+
+        <Link
+          to="/dashboard"
+          className="inline-flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2.5 text-xs font-bold text-stone-700 shadow-xs transition hover:border-emerald-300 hover:text-emerald-800"
+        >
+          <ClipboardList className="h-4 w-4 text-emerald-700" />
+          <span>My Order History</span>
+        </Link>
       </div>
 
       {loading && items.length === 0 ? (
@@ -112,13 +204,22 @@ export default function CartPage() {
             Looks like you haven&apos;t added any fresh produce yet. Browse our catalog and fill your
             basket!
           </p>
-          <Link
-            to="/"
-            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-6 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-800"
-          >
-            <span>Explore Groceries</span>
-            <ArrowRight className="h-4 w-4" />
-          </Link>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-6 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-800"
+            >
+              <span>Explore Groceries</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              to="/dashboard"
+              className="inline-flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-5 py-3 text-sm font-bold text-stone-700 hover:bg-stone-50"
+            >
+              <ClipboardList className="h-4 w-4 text-emerald-700" />
+              <span>Order History</span>
+            </Link>
+          </div>
         </div>
       ) : (
         <div className="mt-8 grid gap-8 lg:grid-cols-12">
@@ -196,7 +297,7 @@ export default function CartPage() {
                         <div className="inline-flex items-center rounded-xl border border-stone-200 bg-stone-50 p-1">
                           <button
                             type="button"
-                            disabled={isUpdating}
+                            disabled={isUpdating || placingOrder}
                             onClick={() => decrementItem(productId, entry.quantity)}
                             className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-stone-700 shadow-xs hover:bg-stone-100 disabled:opacity-50"
                             aria-label="Decrease quantity"
@@ -212,7 +313,7 @@ export default function CartPage() {
                           </span>
                           <button
                             type="button"
-                            disabled={isUpdating}
+                            disabled={isUpdating || placingOrder}
                             onClick={() => addItem(productId, 1, { silent: true })}
                             className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-700 text-white shadow-xs hover:bg-emerald-800 disabled:opacity-50"
                             aria-label="Increase quantity"
@@ -223,7 +324,7 @@ export default function CartPage() {
 
                         <button
                           type="button"
-                          disabled={isUpdating}
+                          disabled={isUpdating || placingOrder}
                           onClick={() => removeItem(productId)}
                           className="rounded-xl border border-stone-200 p-2.5 text-stone-400 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
                           aria-label={`Remove ${product?.name}`}
@@ -240,7 +341,10 @@ export default function CartPage() {
 
           {/* Order Summary */}
           <div className="lg:col-span-4">
-            <div className="sticky top-24 rounded-3xl border border-stone-200/90 bg-white p-6 shadow-sm">
+            <form
+              onSubmit={handleCheckout}
+              className="sticky top-24 rounded-3xl border border-stone-200/90 bg-white p-6 shadow-sm"
+            >
               <h2 className="text-lg font-extrabold text-stone-900">Order Summary</h2>
 
               <dl className="mt-5 space-y-3 text-sm">
@@ -262,29 +366,42 @@ export default function CartPage() {
                 </div>
               </dl>
 
-              {orderPlaced ? (
-                <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-center">
-                  <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-600" />
-                  <p className="mt-2 text-sm font-bold text-emerald-950">Order Confirmed!</p>
-                  <p className="mt-1 text-xs text-emerald-800">
-                    Thank you for shopping with FreshBasket. Your fresh groceries are being packed.
-                  </p>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleCheckout}
-                  className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-3.5 text-sm font-bold text-white shadow-sm shadow-emerald-700/20 transition hover:bg-emerald-800"
-                >
-                  <span>Proceed to Checkout</span>
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-              )}
+              <div className="mt-5">
+                <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-stone-700">
+                  <MapPin className="h-3.5 w-3.5 text-emerald-700" />
+                  Delivery Address (optional)
+                </label>
+                <textarea
+                  rows={2}
+                  value={deliveryAddress}
+                  onChange={(e) => setDeliveryAddress(e.target.value)}
+                  placeholder="House/Flat no., Street, Landmark..."
+                  className="w-full resize-none rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs text-stone-900 outline-none transition focus:border-emerald-500 focus:bg-white"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={placingOrder}
+                className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-3.5 text-sm font-bold text-white shadow-sm shadow-emerald-700/20 transition hover:bg-emerald-800 disabled:opacity-60"
+              >
+                {placingOrder ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Placing Order...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Place Order • {formatPrice(total)}</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </>
+                )}
+              </button>
 
               <p className="mt-4 text-center text-xs text-stone-400">
                 Freshness guaranteed • Hygienically packed produce
               </p>
-            </div>
+            </form>
           </div>
         </div>
       )}

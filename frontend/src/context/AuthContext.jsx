@@ -61,11 +61,52 @@ function readValidToken(storage, tokenKey, profileKey, requiredClaim) {
   }
 }
 
+function clearStorageKeys(storage, keys) {
+  try {
+    keys.forEach((key) => storage.removeItem(key))
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export function AuthProvider({ children }) {
-  const [userToken, setUserToken] = useState(() =>
-    readValidToken(localStorage, USER_TOKEN_KEY, USER_PROFILE_KEY, '_id')
+  const [adminToken, setAdminToken] = useState(() =>
+    readValidToken(sessionStorage, ADMIN_TOKEN_KEY, ADMIN_PROFILE_KEY, 'adminId')
   )
+  const [adminProfile, setAdminProfile] = useState(() => {
+    const token = readValidToken(sessionStorage, ADMIN_TOKEN_KEY, ADMIN_PROFILE_KEY, 'adminId')
+    if (!token) return null
+    const payload = decodeJwtPayload(token)
+    const saved = readStoredJson(sessionStorage, ADMIN_PROFILE_KEY)
+    return {
+      id: saved?.id || payload?.adminId || '',
+      name: saved?.name || 'Store Admin',
+      email: saved?.email || 'Admin',
+    }
+  })
+
+  // Enforce single active session on initial load: if an admin session is active, do not load a user session
+  const [userToken, setUserToken] = useState(() => {
+    const activeAdmin = readValidToken(
+      sessionStorage,
+      ADMIN_TOKEN_KEY,
+      ADMIN_PROFILE_KEY,
+      'adminId'
+    )
+    if (activeAdmin) {
+      clearStorageKeys(localStorage, [USER_TOKEN_KEY, USER_PROFILE_KEY])
+      return null
+    }
+    return readValidToken(localStorage, USER_TOKEN_KEY, USER_PROFILE_KEY, '_id')
+  })
   const [userProfile, setUserProfile] = useState(() => {
+    const activeAdmin = readValidToken(
+      sessionStorage,
+      ADMIN_TOKEN_KEY,
+      ADMIN_PROFILE_KEY,
+      'adminId'
+    )
+    if (activeAdmin) return null
     const token = readValidToken(localStorage, USER_TOKEN_KEY, USER_PROFILE_KEY, '_id')
     if (!token) return null
     const saved = readStoredJson(localStorage, USER_PROFILE_KEY)
@@ -74,17 +115,14 @@ export function AuthProvider({ children }) {
     return payload?.email ? { email: payload.email, name: payload.email.split('@')[0] } : null
   })
 
-  const [adminToken, setAdminToken] = useState(() =>
-    readValidToken(sessionStorage, ADMIN_TOKEN_KEY, ADMIN_PROFILE_KEY, 'adminId')
-  )
-  const [adminProfile, setAdminProfile] = useState(() => {
-    const token = readValidToken(sessionStorage, ADMIN_TOKEN_KEY, ADMIN_PROFILE_KEY, 'adminId')
-    if (!token) return null
-    return readStoredJson(sessionStorage, ADMIN_PROFILE_KEY) || { email: 'Admin' }
-  })
-
   const loginUser = useCallback((token, profile) => {
     if (!isTokenValid(token, '_id')) return
+    // Ensure only one role is active at a time by clearing any admin session
+    clearStorageKeys(sessionStorage, [ADMIN_TOKEN_KEY, ADMIN_PROFILE_KEY])
+    clearStorageKeys(localStorage, [ADMIN_TOKEN_KEY, ADMIN_PROFILE_KEY])
+    setAdminToken(null)
+    setAdminProfile(null)
+
     const payload = decodeJwtPayload(token)
     const resolvedProfile = {
       name: profile?.name || payload?.email?.split('@')[0] || 'Customer',
@@ -97,15 +135,21 @@ export function AuthProvider({ children }) {
   }, [])
 
   const logoutUser = useCallback(() => {
-    localStorage.removeItem(USER_TOKEN_KEY)
-    localStorage.removeItem(USER_PROFILE_KEY)
+    clearStorageKeys(localStorage, [USER_TOKEN_KEY, USER_PROFILE_KEY])
     setUserToken(null)
     setUserProfile(null)
   }, [])
 
   const loginAdmin = useCallback((token, profile) => {
     if (!isTokenValid(token, 'adminId')) return
+    // Ensure only one role is active at a time by clearing any customer session
+    clearStorageKeys(localStorage, [USER_TOKEN_KEY, USER_PROFILE_KEY])
+    setUserToken(null)
+    setUserProfile(null)
+
+    const payload = decodeJwtPayload(token)
     const resolvedProfile = {
+      id: profile?.id || payload?.adminId || '',
       name: profile?.name || 'Store Admin',
       email: profile?.email || '',
     }
@@ -116,10 +160,8 @@ export function AuthProvider({ children }) {
   }, [])
 
   const logoutAdmin = useCallback(() => {
-    sessionStorage.removeItem(ADMIN_TOKEN_KEY)
-    sessionStorage.removeItem(ADMIN_PROFILE_KEY)
-    localStorage.removeItem(ADMIN_TOKEN_KEY)
-    localStorage.removeItem(ADMIN_PROFILE_KEY)
+    clearStorageKeys(sessionStorage, [ADMIN_TOKEN_KEY, ADMIN_PROFILE_KEY])
+    clearStorageKeys(localStorage, [ADMIN_TOKEN_KEY, ADMIN_PROFILE_KEY])
     setAdminToken(null)
     setAdminProfile(null)
   }, [])

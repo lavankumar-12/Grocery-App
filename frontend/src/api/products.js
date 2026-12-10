@@ -26,3 +26,16 @@ export async function createProduct(formData, adminToken) {
   }
   return data
 }
+
+export async function updateProduct(productId, formData, adminToken) {
+  const data = await apiRequest(`/api/update-product/${productId}`, {
+    method: 'PUT',
+    body: formData,
+    token: adminToken,
+    isFormData: true,
+  })
+  if (!data?.product) {
+    throw new ApiError(data?.msg || 'Could not update product', 400, data)
+  }
+  return data
+}

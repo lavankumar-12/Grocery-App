@@ -9,7 +9,7 @@ const serachProducts = async (req,res)=>{
         }
         const products = await Product.find({
             name:{$regex:search,$options:"i"}
-        })
+        }).populate('createdBy', 'name email')
         res.status(200).json({search:products})
     }
     catch(err){

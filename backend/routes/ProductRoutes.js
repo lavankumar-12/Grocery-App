@@ -9,6 +9,8 @@ const router = express.Router()
 
 router.post('/add-product', protected.adminMiddleware, upload.single("image"), productController.createProduct)
 
+router.put('/update-product/:id', protected.adminMiddleware, upload.single("image"), productController.updateProduct)
+
 router.get('/show-products',productController.getProducts)
 
 router.get('/search', searchController)

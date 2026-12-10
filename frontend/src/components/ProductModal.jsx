@@ -6,7 +6,7 @@ import { formatCategoryLabel, formatPrice, getCategoryStyle } from '../constants
 import { useAuth, useCart, useToast } from '../context/hooks'
 
 export default function ProductModal({ product, onClose }) {
-  const { isUserAuthenticated } = useAuth()
+  const { isUserAuthenticated, isAdminAuthenticated } = useAuth()
   const { addItem, getProductQuantity, updatingIds } = useCart()
   const { showToast } = useToast()
   const navigate = useNavigate()
@@ -30,6 +30,10 @@ export default function ProductModal({ product, onClose }) {
   const imageSrc = !imgError ? getImageUrl(product.image) : ''
 
   const handleAddToCart = async () => {
+    if (isAdminAuthenticated) {
+      showToast('You are signed in as Admin. Sign out of Admin to shop as a customer.', 'info')
+      return
+    }
     if (!isUserAuthenticated) {
       showToast('Please sign in with your email to add items to your basket', 'info')
       onClose()

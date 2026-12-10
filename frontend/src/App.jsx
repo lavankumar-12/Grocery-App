@@ -10,6 +10,7 @@ import ProtectedAdminRoute from './components/ProtectedAdminRoute'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import CartPage from './pages/CartPage'
+import CustomerDashboardPage from './pages/CustomerDashboardPage'
 import AdminAuthPage from './pages/AdminAuthPage'
 import AdminDashboardPage from './pages/AdminDashboardPage'
 
@@ -28,6 +29,8 @@ function AppShell() {
           <Route path="/login" element={<LoginPage initialMode="login" />} />
           <Route path="/register" element={<LoginPage initialMode="register" />} />
           <Route path="/cart" element={<CartPage />} />
+          <Route path="/dashboard" element={<CustomerDashboardPage />} />
+          <Route path="/orders" element={<Navigate to="/dashboard" replace />} />
           <Route path="/admin/login" element={<AdminAuthPage />} />
           <Route
             path="/admin/dashboard"

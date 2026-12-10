@@ -34,6 +34,11 @@ const ProductSchema = new mongoose.Schema({
     },
     isActive:{
         type:Boolean
+    },
+    createdBy:{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Admin",
+        default: null
     }
      
 

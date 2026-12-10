@@ -10,11 +10,19 @@ import {
   LogOut,
   Menu,
   X,
+  ClipboardList,
 } from 'lucide-react'
 import { useAuth, useCart, useToast } from '../context/hooks'
 
 export default function Navbar({ searchQuery, onSearchChange }) {
-  const { isUserAuthenticated, userProfile, logoutUser, isAdminAuthenticated } = useAuth()
+  const {
+    isUserAuthenticated,
+    userProfile,
+    logoutUser,
+    isAdminAuthenticated,
+    adminProfile,
+    logoutAdmin,
+  } = useAuth()
   const { itemCount, openDrawer } = useCart()
   const { showToast } = useToast()
   const location = useLocation()
@@ -33,6 +41,15 @@ export default function Navbar({ searchQuery, onSearchChange }) {
     logoutUser()
     showToast('Signed out successfully', 'info')
     setMobileMenuOpen(false)
+  }
+
+  const handleAdminLogout = () => {
+    logoutAdmin()
+    showToast('Signed out of Admin Portal', 'info')
+    setMobileMenuOpen(false)
+    if (location.pathname.startsWith('/admin')) {
+      navigate('/admin/login')
+    }
   }
 
   return (
@@ -77,40 +94,104 @@ export default function Navbar({ searchQuery, onSearchChange }) {
 
         {/* Desktop Actions */}
         <nav className="hidden items-center gap-2 md:flex">
-          <Link
-            to={isAdminAuthenticated ? '/admin/dashboard' : '/admin/login'}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold transition ${
-              location.pathname.startsWith('/admin')
-                ? 'bg-emerald-50 text-emerald-800'
-                : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
-            }`}
-          >
-            <ShieldCheck className="h-4 w-4" />
-            <span>{isAdminAuthenticated ? 'Admin Panel' : 'Admin'}</span>
-          </Link>
-
-          {isUserAuthenticated ? (
-            <div className="flex items-center gap-2 rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5">
-              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-800">
-                {(userProfile?.name || userProfile?.email || 'U').charAt(0).toUpperCase()}
+          {isAdminAuthenticated ? (
+            <>
+              <Link
+                to="/admin/dashboard"
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition ${
+                  location.pathname.startsWith('/admin')
+                    ? 'bg-emerald-50 text-emerald-800'
+                    : 'text-stone-700 hover:bg-stone-100 hover:text-stone-900'
+                }`}
+              >
+                <ShieldCheck className="h-4 w-4 text-emerald-700" />
+                <span>Admin Panel</span>
+              </Link>
+              <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-1.5">
+                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-700 text-xs font-bold text-white">
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                </div>
+                <div className="max-w-[140px] leading-tight">
+                  <p className="truncate text-xs font-bold text-emerald-950">
+                    {adminProfile?.name || 'Admin'}
+                  </p>
+                  <p className="truncate text-[11px] text-emerald-800/80">{adminProfile?.email}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleAdminLogout}
+                  title="Sign out admin"
+                  className="ml-1 rounded-lg p-1.5 text-emerald-800 transition hover:bg-red-50 hover:text-red-600"
+                >
+                  <LogOut className="h-4 w-4" />
+                </button>
               </div>
-              <div className="max-w-[130px] leading-tight">
-                <p className="truncate text-xs font-bold text-stone-800">
-                  {userProfile?.name || 'Customer'}
-                </p>
-                <p className="truncate text-[11px] text-stone-500">{userProfile?.email}</p>
+            </>
+          ) : isUserAuthenticated ? (
+            <>
+              <Link
+                to="/dashboard"
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold transition ${
+                  location.pathname === '/dashboard'
+                    ? 'bg-emerald-50 text-emerald-800'
+                    : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
+                }`}
+              >
+                <ClipboardList className="h-4 w-4" />
+                <span>My Orders</span>
+              </Link>
+              <div className="flex items-center gap-2 rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5">
+                <Link
+                  to="/dashboard"
+                  className="flex items-center gap-2 transition hover:opacity-80"
+                  title="Open Customer Dashboard"
+                >
+                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-800">
+                    {(userProfile?.name || userProfile?.email || 'U').charAt(0).toUpperCase()}
+                  </div>
+                  <div className="max-w-[130px] leading-tight">
+                    <p className="truncate text-xs font-bold text-stone-800">
+                      {userProfile?.name || 'Customer'}
+                    </p>
+                    <p className="truncate text-[11px] text-stone-500">{userProfile?.email}</p>
+                  </div>
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleUserLogout}
+                  title="Sign out"
+                  className="ml-1 rounded-lg p-1.5 text-stone-500 transition hover:bg-red-50 hover:text-red-600"
+                >
+                  <LogOut className="h-4 w-4" />
+                </button>
               </div>
               <button
                 type="button"
-                onClick={handleUserLogout}
-                title="Sign out"
-                className="ml-1 rounded-lg p-1.5 text-stone-500 transition hover:bg-red-50 hover:text-red-600"
+                onClick={openDrawer}
+                className="relative inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-emerald-700/20 transition hover:bg-emerald-800 active:scale-[0.98]"
               >
-                <LogOut className="h-4 w-4" />
+                <ShoppingBasket className="h-4 w-4" />
+                <span>Basket</span>
+                {itemCount > 0 && (
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1.5 text-xs font-extrabold text-stone-950">
+                    {itemCount}
+                  </span>
+                )}
               </button>
-            </div>
+            </>
           ) : (
-            <div className="flex items-center gap-2">
+            <>
+              <Link
+                to="/admin/login"
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold transition ${
+                  location.pathname.startsWith('/admin')
+                    ? 'bg-emerald-50 text-emerald-800'
+                    : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
+                }`}
+              >
+                <ShieldCheck className="h-4 w-4" />
+                <span>Admin</span>
+              </Link>
               <Link
                 to="/login"
                 className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-sm font-semibold text-stone-700 transition hover:border-emerald-300 hover:bg-emerald-50/60 hover:text-emerald-800"
@@ -125,39 +206,35 @@ export default function Navbar({ searchQuery, onSearchChange }) {
                 <UserPlus className="h-4 w-4" />
                 <span>Register</span>
               </Link>
-            </div>
+              <button
+                type="button"
+                onClick={openDrawer}
+                className="relative inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-emerald-700/20 transition hover:bg-emerald-800 active:scale-[0.98]"
+              >
+                <ShoppingBasket className="h-4 w-4" />
+                <span>Basket</span>
+              </button>
+            </>
           )}
-
-          <button
-            type="button"
-            onClick={openDrawer}
-            className="relative inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-emerald-700/20 transition hover:bg-emerald-800 active:scale-[0.98]"
-          >
-            <ShoppingBasket className="h-4 w-4" />
-            <span>Basket</span>
-            {itemCount > 0 && (
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1.5 text-xs font-extrabold text-stone-950">
-                {itemCount}
-              </span>
-            )}
-          </button>
         </nav>
 
         {/* Mobile Actions */}
         <div className="flex items-center gap-2 md:hidden">
-          <button
-            type="button"
-            onClick={openDrawer}
-            className="relative inline-flex items-center justify-center rounded-xl bg-emerald-700 p-2.5 text-white shadow-sm"
-            aria-label="Open basket"
-          >
-            <ShoppingBasket className="h-5 w-5" />
-            {itemCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1 text-[11px] font-extrabold text-stone-950">
-                {itemCount}
-              </span>
-            )}
-          </button>
+          {!isAdminAuthenticated && (
+            <button
+              type="button"
+              onClick={openDrawer}
+              className="relative inline-flex items-center justify-center rounded-xl bg-emerald-700 p-2.5 text-white shadow-sm"
+              aria-label="Open basket"
+            >
+              <ShoppingBasket className="h-5 w-5" />
+              {itemCount > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1 text-[11px] font-extrabold text-stone-950">
+                  {itemCount}
+                </span>
+              )}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
@@ -193,57 +270,104 @@ export default function Navbar({ searchQuery, onSearchChange }) {
             >
               Shop Groceries
             </Link>
-            <Link
-              to="/cart"
-              onClick={() => setMobileMenuOpen(false)}
-              className="rounded-xl px-3 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-100"
-            >
-              Full Basket ({itemCount})
-            </Link>
-            <Link
-              to={isAdminAuthenticated ? '/admin/dashboard' : '/admin/login'}
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-100"
-            >
-              <ShieldCheck className="h-4 w-4 text-emerald-700" />
-              <span>{isAdminAuthenticated ? 'Admin Dashboard' : 'Admin Portal'}</span>
-            </Link>
-            {isUserAuthenticated ? (
-              <div className="mt-1 flex items-center justify-between rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5">
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-bold text-stone-800">
-                    {userProfile?.name || 'Customer'}
-                  </p>
-                  <p className="truncate text-xs text-stone-500">{userProfile?.email}</p>
+
+            {isAdminAuthenticated ? (
+              <>
+                <Link
+                  to="/admin/dashboard"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50"
+                >
+                  <ShieldCheck className="h-4 w-4" />
+                  <span>Admin Dashboard</span>
+                </Link>
+                <div className="mt-1 flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-bold text-emerald-950">
+                      {adminProfile?.name || 'Admin'}
+                    </p>
+                    <p className="truncate text-xs text-emerald-800/80">{adminProfile?.email}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleAdminLogout}
+                    className="inline-flex items-center gap-1 rounded-lg bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    Sign Out
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleUserLogout}
-                  className="inline-flex items-center gap-1 rounded-lg bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700"
+              </>
+            ) : isUserAuthenticated ? (
+              <>
+                <Link
+                  to="/cart"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="rounded-xl px-3 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-100"
                 >
-                  <LogOut className="h-3.5 w-3.5" />
-                  Sign Out
-                </button>
-              </div>
+                  Full Basket ({itemCount})
+                </Link>
+                <Link
+                  to="/dashboard"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-100"
+                >
+                  <ClipboardList className="h-4 w-4 text-emerald-700" />
+                  <span>My Orders &amp; Dashboard</span>
+                </Link>
+                <div className="mt-1 flex items-center justify-between rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-bold text-stone-800">
+                      {userProfile?.name || 'Customer'}
+                    </p>
+                    <p className="truncate text-xs text-stone-500">{userProfile?.email}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleUserLogout}
+                    className="inline-flex items-center gap-1 rounded-lg bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    Sign Out
+                  </button>
+                </div>
+              </>
             ) : (
-              <div className="mt-1 grid grid-cols-2 gap-2">
+              <>
                 <Link
-                  to="/login"
+                  to="/cart"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-sm font-semibold text-stone-800"
+                  className="rounded-xl px-3 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-100"
                 >
-                  <User className="h-4 w-4" />
-                  Sign In
+                  Full Basket
                 </Link>
                 <Link
-                  to="/register"
+                  to="/admin/login"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2.5 text-sm font-semibold text-white"
+                  className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-100"
                 >
-                  <UserPlus className="h-4 w-4" />
-                  Register
+                  <ShieldCheck className="h-4 w-4 text-emerald-700" />
+                  <span>Admin Portal</span>
                 </Link>
-              </div>
+                <div className="mt-1 grid grid-cols-2 gap-2">
+                  <Link
+                    to="/login"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-sm font-semibold text-stone-800"
+                  >
+                    <User className="h-4 w-4" />
+                    Sign In
+                  </Link>
+                  <Link
+                    to="/register"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2.5 text-sm font-semibold text-white"
+                  >
+                    <UserPlus className="h-4 w-4" />
+                    Register
+                  </Link>
+                </div>
+              </>
             )}
           </div>
         </div>

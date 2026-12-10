@@ -6,7 +6,7 @@ import { formatCategoryLabel, formatPrice, getCategoryStyle } from '../constants
 import { useAuth, useCart, useToast } from '../context/hooks'
 
 export default function ProductCard({ product, onQuickView }) {
-  const { isUserAuthenticated } = useAuth()
+  const { isUserAuthenticated, isAdminAuthenticated } = useAuth()
   const { addItem, decrementItem, getProductQuantity, updatingIds } = useCart()
   const { showToast } = useToast()
   const navigate = useNavigate()
@@ -18,6 +18,10 @@ export default function ProductCard({ product, onQuickView }) {
 
   const handleAdd = async (e) => {
     e.stopPropagation()
+    if (isAdminAuthenticated) {
+      showToast('You are signed in as Admin. Sign out of Admin to shop as a customer.', 'info')
+      return
+    }
     if (!isUserAuthenticated) {
       showToast('Please sign in with your email to add items to your basket', 'info')
       navigate('/login', { state: { from: '/' } })

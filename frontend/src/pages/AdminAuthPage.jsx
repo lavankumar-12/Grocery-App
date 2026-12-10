@@ -15,7 +15,15 @@ import { adminLogin, adminRegister } from '../api/auth'
 import { useAuth, useToast } from '../context/hooks'
 
 export default function AdminAuthPage() {
-  const { isAdminAuthenticated, adminProfile, loginAdmin, logoutAdmin } = useAuth()
+  const {
+    isAdminAuthenticated,
+    adminProfile,
+    loginAdmin,
+    logoutAdmin,
+    isUserAuthenticated,
+    userProfile,
+    logoutUser,
+  } = useAuth()
   const { showToast } = useToast()
   const navigate = useNavigate()
   const location = useLocation()
@@ -55,6 +63,7 @@ export default function AdminAuthPage() {
           throw new Error(data?.msg || 'Login failed: no token received')
         }
         loginAdmin(data.token, {
+          id: data?.admin?.id,
           name: data?.admin?.name || name.trim() || 'Store Admin',
           email: data?.admin?.email || email.trim(),
         })
@@ -66,6 +75,48 @@ export default function AdminAuthPage() {
     } finally {
       setLoading(false)
     }
+  }
+
+  if (isUserAuthenticated) {
+    return (
+      <div className="mx-auto flex max-w-7xl flex-1 items-center justify-center px-4 py-16 sm:px-6 lg:px-8">
+        <div className="w-full max-w-md rounded-3xl border border-stone-200 bg-white p-8 text-center shadow-sm">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+            <User className="h-7 w-7" />
+          </div>
+          <h1 className="mt-4 text-xl font-extrabold text-stone-900">
+            Signed in as Customer
+          </h1>
+          <p className="mt-2 text-sm text-stone-500">
+            You are currently logged in as{' '}
+            <span className="font-semibold text-stone-800">
+              {userProfile?.email || 'Customer'}
+            </span>
+            . Only one account (Customer or Admin) can be logged in at a time.
+          </p>
+          <div className="mt-6 flex flex-col gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                logoutUser()
+                showToast('Customer signed out. You can now sign in as Admin.', 'info')
+              }}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-800"
+            >
+              <LogOut className="h-4 w-4" />
+              <span>Sign Out Customer &amp; Continue to Admin</span>
+            </button>
+            <Link
+              to="/"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-stone-200 bg-white px-5 py-2.5 text-sm font-bold text-stone-700 hover:bg-stone-50"
+            >
+              <span>Return to Storefront</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </div>
+      </div>
+    )
   }
 
   return (
