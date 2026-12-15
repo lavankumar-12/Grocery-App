@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: freshbasket-grocery-app
+    runtime: node
+    plan: free
+    buildCommand: npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET_KEY
+        sync: false
+      - key: EMAIL_USER
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
